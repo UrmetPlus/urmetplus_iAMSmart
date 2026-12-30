@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Urmet Plus × iAM Smart | 物業通道管理系統 Building Access Management System</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --teal-primary: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-light: #f0fdfa;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(145deg, #eef7f6 0%, #f8fafc 45%, #e6f4f1 100%);
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(13, 148, 136, 0.12);
+      box-shadow: 0 10px 30px -10px rgba(15, 118, 110, 0.12);
+    }
+    .dash-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .dash-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 34px -12px rgba(13, 148, 136, 0.22);
+      border-color: rgba(13, 148, 136, 0.35);
+    }
+    .dash-card:active {
+      transform: translateY(0px) scale(0.99);
+    }
+    /* Scanner laser line */
+    @keyframes scanLaser {
+      0% { top: 8%; opacity: 0.7; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.7; }
+    }
+    .scan-laser {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #2dd4bf, #14b8a6, #2dd4bf, transparent);
+      box-shadow: 0 0 14px #14b8a6;
+      animation: scanLaser 2.2s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 20;
+    }
+    /* Reader Hardware Screen */
+    .reader-screen-bg {
+      background: radial-gradient(circle at 25% 20%, #0f766e 0%, #0b4f56 48%, #0f3d47 72%, #9a4a12 100%);
+    }
+    .reader-bezel {
+      background: linear-gradient(160deg, #27272a 0%, #18181b 55%, #09090b 100%);
+      box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255,255,255,0.12);
+    }
+    /* html5-qrcode video styling */
+    #resident-qr-reader video,
+    #visitor-qr-reader video,
+    #reader-sim-qr video {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      border-radius: 0.75rem;
+    }
+    #resident-qr-reader img,
+    #visitor-qr-reader img,
+    #reader-sim-qr img {
+      display: none !important;
+    }
+    .keypad-btn {
+      transition: background-color 0.12s ease, transform 0.08s ease;
+      user-select: none;
+    }
+    .keypad-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== LOGIN OVERLAY ==================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-teal-900 via-teal-800 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-teal-500/20">
+      <div class="bg-gradient-to-r from-teal-700 to-emerald-600 px-6 py-7 text-white text-center relative">
+        <div class="flex items-center justify-center gap-3 mb-3">
+          <div class="bg-slate-950 text-white px-3 py-1.5 rounded-xl font-extrabold text-sm tracking-tight shadow-md border border-white/15">
+            <span class="block text-[10px] font-semibold text-teal-300 leading-none">Plus</span>
+            <span class="leading-none">urmet+</span>
+          </div>
+          <span class="text-teal-200 font-bold text-lg">×</span>
+          <div class="bg-white/95 text-slate-800 px-3 py-1.5 rounded-xl font-bold text-sm shadow-md flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-500 inline-block"></span>
+            <span>智方便 <span class="text-teal-600">iAM Smart</span></span>
+          </div>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">物業通道管理系統</h1>
+        <p class="text-teal-100 text-xs mt-1">Building Access Management System</p>
+      </div>
+
+      <form id="login-form" class="p-6 sm:p-8 space-y-5">
+        <div>
+          <label for="login-username" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            登入帳號 / Login Name
+          </label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-username" type="text" autocomplete="username" required placeholder="請輸入帳號 / Enter username"
+              class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium transition" />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1.5">
+            密碼 / Password
+          </label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="login-password" type="password" autocomplete="current-password" required placeholder="請輸入密碼 / Enter password"
+              class="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium transition" />
+            <button type="button" id="toggle-login-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600 p-1" aria-label="顯示密碼">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 text-xs font-medium flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span>帳號或密碼不正確，請重新輸入。/ Invalid login name or password.</span>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-sm shadow-lg shadow-teal-600/25 transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>登入系統 / Sign In</span>
+        </button>
+
+        <p class="text-center text-[11px] text-slate-400 pt-1">
+          安全認證整合・智方便 × 歐蒙特・家 | Verified Secure Integration
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOP STATUS BAR ==================== -->
+  <header id="app-header" class="hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-teal-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <button type="button" id="brand-home-btn" class="flex items-center gap-2 sm:gap-3 text-left group">
+        <div class="bg-slate-900 text-white px-2.5 py-1 rounded-lg font-extrabold text-xs sm:text-sm tracking-tight shadow-sm group-hover:bg-teal-900 transition">
+          <span class="block text-[9px] font-semibold text-teal-300 leading-none">Plus</span>
+          <span class="leading-none">urmet+</span>
+        </div>
+        <span class="text-slate-400 font-bold text-sm">×</span>
+        <div class="flex items-center gap-1.5">
+          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-600">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+          </div>
+          <div class="leading-tight">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-800">智方便</div>
+            <div class="text-[10px] font-bold text-teal-600 -mt-0.5">iAM Smart</div>
+          </div>
+        </div>
+      </button>
+
+      <!-- Center Title (Desktop/iPad Landscape) -->
+      <div class="hidden lg:block text-center">
+        <div class="text-sm font-extrabold text-slate-800 tracking-wide">物業通道管理系統</div>
+        <div class="text-[11px] font-medium text-slate-500">Building Access Management System</div>
+      </div>
+
+      <!-- Right Status & Admin -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="db-status-pill" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="db-status-text">System Online</span>
+        </div>
+
+        <div class="hidden md:flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-teal-600"></i>
+          <span id="live-clock">--:--:--</span>
+        </div>
+
+        <button type="button" id="admin-btn"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold transition">
+          <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
+          <span>管理員 <span class="hidden sm:inline">Admin</span></span>
+        </button>
+
+        <button type="button" id="logout-btn" title="登出 / Sign Out"
+          class="p-2 rounded-full text-slate-500 hover:text-red-600 hover:bg-red-50 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main id="app-main" class="hidden flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- ==================== VIEW 0: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <div class="text-center space-y-1">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">物業通道管理系統</h1>
+        <p class="text-xs sm:text-sm font-medium text-slate-500">Building Access Management System • Urmet Plus × iAM Smart</p>
+      </div>
+
+      <!-- Quick Stats Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="glass-card rounded-2xl p-3.5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500">已登記住戶 / Residents</div>
+            <div id="stat-residents" class="text-xl font-extrabold text-slate-800">0</div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500">訪客紀錄 / Visitor Logs</div>
+            <div id="stat-visitors" class="text-xl font-extrabold text-slate-800">0</div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500">資料庫模式 / DB Mode</div>
+            <div id="stat-db-mode" class="text-xs font-extrabold text-sky-700 mt-0.5">檢查中...</div>
+          </div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="cpu" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold text-slate-500">讀卡器狀態 / Reader</div>
+            <div class="text-xs font-extrabold text-emerald-600 mt-0.5">SN:112FD8 Ready</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Main Feature Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- Card 1: Resident Registration -->
+        <button type="button" data-nav="resident-reg"
+          class="dash-card glass-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[240px] cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-md shadow-teal-500/25">
+                <i data-lucide="qr-code" class="w-6 h-6"></i>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">場景一</span>
+            </div>
+            <h2 class="text-lg font-extrabold text-slate-800">住戶登記</h2>
+            <p class="text-xs font-semibold text-teal-700 mt-0.5">Resident Registration</p>
+            <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+              掃描智方便個人碼並生成 SHA-256 雜湊，一次性綁定住戶單位資料。
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-xs">
+            <span>立即掃碼登記 / Scan QR</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+        </button>
+
+        <!-- Card 2: Visitor Registration -->
+        <button type="button" data-nav="visitor-reg"
+          class="dash-card glass-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[240px] cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/25">
+                <i data-lucide="scan-line" class="w-6 h-6"></i>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">場景二</span>
+            </div>
+            <h2 class="text-lg font-extrabold text-slate-800">訪客登記</h2>
+            <p class="text-xs font-semibold text-teal-700 mt-0.5">Visitor Registration (Personal Code)</p>
+            <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+              保安員掃描訪客智方便個人碼，自動計算 Hash、帶入到訪時間並記錄樓層與目的。
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-xs">
+            <span>掃描訪客碼 / Verify Visitor</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+        </button>
+
+        <!-- Card 3: Check Visitor Log -->
+        <button type="button" data-nav="visitor-log"
+          class="dash-card glass-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[240px] cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-700 text-white flex items-center justify-center shadow-md shadow-cyan-600/25">
+                <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 flex items-center gap-1">
+                <i data-lucide="lock" class="w-3 h-3"></i> 需密碼
+              </span>
+            </div>
+            <h2 class="text-lg font-extrabold text-slate-800">查看訪客紀錄</h2>
+            <p class="text-xs font-semibold text-teal-700 mt-0.5">Check Visitor Log</p>
+            <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+              管理員密碼驗證後查閱 30 天進出審計紀錄，支援關鍵字即時篩選與分頁。
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-xs">
+            <span>查閱審計日誌 / Open Logs</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+        </button>
+
+        <!-- Card 4: Resident Directory -->
+        <button type="button" data-nav="resident-dir"
+          class="dash-card glass-card rounded-3xl p-6 text-left flex flex-col justify-between min-h-[240px] cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-700 to-slate-800 text-white flex items-center justify-center shadow-md shadow-teal-800/25">
+                <i data-lucide="book-user" class="w-6 h-6"></i>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 flex items-center gap-1">
+                <i data-lucide="lock" class="w-3 h-3"></i> 需密碼
+              </span>
+            </div>
+            <h2 class="text-lg font-extrabold text-slate-800">住戶名冊</h2>
+            <p class="text-xs font-semibold text-teal-700 mt-0.5">Resident Directory</p>
+            <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
+              搜尋、新增、修改或即時刪除住戶資料，移除後該住戶個人碼即時失效。
+            </p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-teal-700 font-bold text-xs">
+            <span>管理住戶資料 / Manage</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+        </button>
+      </div>
+
+      <!-- Reader Simulator Banner Entry -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white border-teal-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shrink-0">
+            <i data-lucide="monitor-smartphone" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base sm:text-lg font-bold">門禁讀卡器模擬器 / Reader Display Simulator</h3>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-400/30">Urmet+ Multi-Reader</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">
+              模擬大堂實體門禁螢幕（SN:112FD8 • IP:192.168.1.51），即時掃描並比對 Supabase 住戶 Hash。
+            </p>
+          </div>
+        </div>
+        <button type="button" data-nav="reader-sim"
+          class="w-full sm:w-auto px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm transition shadow-lg shadow-teal-500/25 flex items-center justify-center gap-2 shrink-0">
+          <i data-lucide="radio" class="w-4 h-4"></i>
+          <span>啟動讀卡器模擬 / Launch Reader</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: RESIDENT REGISTRATION ==================== -->
+    <section id="view-resident-reg" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" data-nav="dashboard" class="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>返回主頁 / Back</span>
+          </button>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">住戶登記 / Resident Registration</h2>
+            <p class="text-xs text-slate-500">掃描住戶智方便個人碼並綁定 SHA-256 加密雜湊</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Camera Scanner -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between bg-slate-900 text-white border-slate-700">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">住戶二維碼掃描</h3>
+                <p class="text-[11px] text-slate-400">Resident QR Code Scanner</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="res-switch-cam-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-teal-300 border border-slate-700 flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                  <span>切換鏡頭</span>
+                </button>
+                <button type="button" id="res-toggle-cam-btn" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs font-bold text-white flex items-center gap-1">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  <span>開啟相機</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Scanner Viewport -->
+            <div class="relative w-full aspect-square max-h-[340px] mx-auto rounded-2xl overflow-hidden bg-slate-950 border-2 border-teal-500/40 flex items-center justify-center">
+              <div id="resident-qr-reader" class="w-full h-full"></div>
+              <div id="res-scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+                <div class="w-16 h-16 rounded-2xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center text-teal-400 mb-3">
+                  <i data-lucide="qr-code" class="w-8 h-8"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-200">等待掃描住戶二維碼...</p>
+                <p class="text-xs text-slate-400 mt-1">Awaiting QR Code Scan</p>
+              </div>
+              <div id="res-scan-laser" class="scan-laser hidden"></div>
+              <!-- Success Overlay inside scanner -->
+              <div id="res-scan-success-overlay" class="hidden absolute inset-0 bg-slate-900/92 flex flex-col items-center justify-center text-center p-6 z-30">
+                <div class="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 mb-3">
+                  <i data-lucide="check" class="w-9 h-9"></i>
+                </div>
+                <p class="text-base font-extrabold text-white">已成功讀取及紀錄</p>
+                <p class="text-xs text-emerald-300 mt-0.5">QR Code Successfully Scanned &amp; Hashed</p>
+                <button type="button" id="res-rescan-btn" class="mt-4 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-teal-300 border border-slate-600">
+                  重新掃描 / Scan Again
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hash Display & Demo Helper -->
+          <div class="mt-4 space-y-2.5">
+            <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-3">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                <span class="font-semibold">SHA-256 加密雜湊 / Personal Code Hash</span>
+                <span id="res-hash-badge" class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold text-[10px]">未掃描</span>
+              </div>
+              <div id="res-hash-display" class="font-mono text-[11px] text-teal-300 break-all leading-relaxed">
+                — 請先掃描智方便個人碼 QR Code —
+              </div>
+            </div>
+            <button type="button" id="res-sim-scan-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-400"></i>
+              <span>模擬掃描測試個人碼 / Simulate iAM Smart QR</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Resident Form -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-800">住戶資料登記</h3>
+                <p class="text-xs text-slate-500">Resident Details</p>
+              </div>
+              <span class="text-xs font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-full border border-teal-100">One-Time Hash Binding</span>
+            </div>
+
+            <form id="resident-reg-form" class="space-y-4">
+              <div>
+                <label for="res-block-flat" class="block text-sm font-bold text-slate-700 mb-1">
+                  大廈及室號 <span class="text-slate-400 font-medium">/ Block &amp; Flat</span> <span class="text-red-500">*</span>
+                </label>
+                <input id="res-block-flat" type="text" required placeholder="例如：A座 24樓 05室 / e.g., Block A, 24/F, Flat 05"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium" />
+              </div>
+
+              <div>
+                <label for="res-name" class="block text-sm font-bold text-slate-700 mb-1">
+                  住戶姓名 <span class="text-slate-400 font-medium">/ Resident Name</span> <span class="text-red-500">*</span>
+                </label>
+                <input id="res-name" type="text" required placeholder="輸入中文或英文姓名 / e.g., 陳大文 CHAN TAI MAN"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium" />
+              </div>
+
+              <div>
+                <label for="res-phone" class="block text-sm font-bold text-slate-700 mb-1">
+                  電話號碼 <span class="text-slate-400 font-medium">/ Phone Number</span>
+                </label>
+                <input id="res-phone" type="tel" placeholder="輸入 8 位數字電話號碼 / e.g., 9123 4567"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium" />
+              </div>
+
+              <div class="pt-3">
+                <button type="submit" id="res-submit-btn"
+                  class="w-full py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-teal-600/25 transition flex flex-col items-center justify-center">
+                  <span>綁定個人代碼及雜湊</span>
+                  <span class="text-[11px] font-semibold text-teal-100 tracking-wide">BIND PERSONAL CODE &amp; HASH</span>
+                </button>
+                <p class="text-center text-[11px] text-slate-400 mt-2.5">
+                  此步驟將進行一次性雜湊加密，不儲存原始個人碼，保障個人隱私。/ One-time SHA-256 hash binding ensures privacy.
+                </p>
+              </div>
+            </form>
+
+            <!-- Bound Success Card -->
+            <div id="res-bound-banner" class="hidden mt-5 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold text-emerald-900">已完成登記及雜湊綁定</div>
+                  <div class="text-xs font-semibold text-emerald-700">REGISTRATION &amp; HASH BINDING COMPLETED</div>
+                </div>
+              </div>
+              <div id="res-bound-summary" class="text-xs text-emerald-800 bg-white/80 rounded-xl p-3 border border-emerald-100 space-y-1"></div>
+              <div class="flex gap-2">
+                <button type="button" id="res-add-another-btn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                  登記下一位住戶 / Register Next
+                </button>
+                <button type="button" data-nav="dashboard" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-emerald-200 text-emerald-800 font-bold text-xs transition">
+                  確認返回 / Confirm &amp; Finish
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: VISITOR REGISTRATION ==================== -->
+    <section id="view-visitor-reg" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" data-nav="dashboard" class="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>返回主頁 / Back</span>
+          </button>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">訪客登記 / Visitor Registration</h2>
+            <p class="text-xs text-slate-500">掃描訪客智方便個人碼 • 自動識別 Hash 與到訪時間</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Visitor QR Scanner -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between bg-slate-900 text-white border-slate-700">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">訪客智方便個人碼掃描</h3>
+                <p class="text-[11px] text-slate-400">iAM Smart Personal Code Scan</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="vis-switch-cam-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-teal-300 border border-slate-700 flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                  <span>切換鏡頭</span>
+                </button>
+                <button type="button" id="vis-toggle-cam-btn" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs font-bold text-white flex items-center gap-1">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  <span>開啟相機</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative w-full aspect-square max-h-[340px] mx-auto rounded-2xl overflow-hidden bg-slate-950 border-2 border-emerald-500/40 flex items-center justify-center">
+              <div id="visitor-qr-reader" class="w-full h-full"></div>
+              <div id="vis-scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 mb-3">
+                  <i data-lucide="scan-line" class="w-8 h-8"></i>
+                </div>
+                <p class="text-sm font-bold text-slate-200">請掃描訪客智方便個人碼</p>
+                <p class="text-xs text-slate-400 mt-1">Scan Visitor iAM Smart Personal Code</p>
+              </div>
+              <div id="vis-scan-laser" class="scan-laser hidden"></div>
+              <div id="vis-scan-success-overlay" class="hidden absolute inset-0 bg-slate-900/92 flex flex-col items-center justify-center text-center p-6 z-30">
+                <div class="w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/40 mb-3">
+                  <i data-lucide="user-check" class="w-8 h-8"></i>
+                </div>
+                <p class="text-base font-extrabold text-white">已識別訪客個人碼</p>
+                <p class="text-xs text-emerald-300 mt-0.5">Personal Code Verified &amp; Hashed</p>
+                <button type="button" id="vis-rescan-btn" class="mt-4 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-teal-300 border border-slate-600">
+                  重新掃描 / Scan Again
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-2.5">
+            <div class="rounded-xl bg-slate-800/90 border border-slate-700 p-3">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                <span class="font-semibold">識別到的 Hash（遮罩）/ Masked Hash</span>
+                <span id="vis-hash-badge" class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold text-[10px]">未掃描</span>
+              </div>
+              <div id="vis-hash-masked" class="font-mono text-xs text-emerald-300">
+                — 等待掃描訪客個人碼 —
+              </div>
+            </div>
+            <button type="button" id="vis-sim-scan-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>模擬掃描訪客個人碼 / Simulate Visitor QR</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Visitor Form -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-800">訪客資料登記</h3>
+              <p class="text-xs text-slate-500">Visitor Registration Details</p>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">到訪時間 / Coming Time</div>
+              <div id="vis-coming-time" class="text-xs font-extrabold text-teal-700">--</div>
+            </div>
+          </div>
+
+          <form id="visitor-reg-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="vis-name" class="block text-sm font-bold text-slate-700 mb-1">
+                  訪客姓名 <span class="text-slate-400 font-medium">/ Name</span> <span class="text-red-500">*</span>
+                </label>
+                <input id="vis-name" type="text" required placeholder="掃描後自動帶入，可微調"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium" />
+              </div>
+
+              <div>
+                <label for="vis-floor" class="block text-sm font-bold text-slate-700 mb-1">
+                  到訪樓層/室號 <span class="text-slate-400 font-medium">/ Visited Floor</span> <span class="text-red-500">*</span>
+                </label>
+                <input id="vis-floor" type="text" required placeholder="例如：24樓 05室 / e.g., 24/F Flat 05"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium" />
+              </div>
+            </div>
+
+            <div>
+              <label for="vis-purpose" class="block text-sm font-bold text-slate-700 mb-1.5">
+                到訪目的/備註 <span class="text-slate-400 font-medium">/ Purpose of Visit</span> <span class="text-red-500">*</span>
+              </label>
+              <!-- Quick Purpose Buttons -->
+              <div id="purpose-quick-btns" class="flex flex-wrap gap-2 mb-2.5">
+                <button type="button" data-purpose="探訪住戶 / Visiting Resident" class="purpose-chip px-3 py-1.5 rounded-full text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">探訪住戶</button>
+                <button type="button" data-purpose="快遞送貨 / Delivery" class="purpose-chip px-3 py-1.5 rounded-full text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">快遞送貨</button>
+                <button type="button" data-purpose="設施維修 / Maintenance" class="purpose-chip px-3 py-1.5 rounded-full text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">設施維修</button>
+                <button type="button" data-purpose="朋友到訪 / Social Visit" class="purpose-chip px-3 py-1.5 rounded-full text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">朋友到訪</button>
+                <button type="button" data-purpose="檢查水電 / Inspection" class="purpose-chip px-3 py-1.5 rounded-full text-xs font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 transition">檢查水電</button>
+              </div>
+              <input id="vis-purpose" type="text" required placeholder="點擊上方快捷按鈕或手動輸入目的 / Select or type purpose"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none text-sm font-medium" />
+            </div>
+
+            <div class="pt-3">
+              <button type="submit" id="vis-submit-btn"
+                class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 transition flex flex-col items-center justify-center">
+                <span>確認並登記訪客</span>
+                <span class="text-[11px] font-semibold text-emerald-100 tracking-wide">CONFIRM &amp; REGISTER VISITOR</span>
+              </button>
+              <p class="text-center text-[11px] text-slate-400 mt-2.5">
+                此程序符合《個人資料（私隱）條例》辦理。/ Processed in accordance with the Personal Data (Privacy) Ordinance.
+              </p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CHECK VISITOR LOG ==================== -->
+    <section id="view-visitor-log" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" data-nav="dashboard" class="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>返回主頁 / Back</span>
+          </button>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">查看訪客紀錄 / Check Visitor Log</h2>
+            <p class="text-xs text-slate-500">管理員已驗證 • 30 天進出審計紀錄</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="vis-log-search" type="text" placeholder="搜尋姓名、樓層或目的..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-teal-500 outline-none text-xs font-medium" />
+          </div>
+          <button type="button" id="vis-log-refresh-btn" class="p-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-teal-700 transition" title="重新整理">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-teal-50/80 border-b border-teal-100 text-[11px] font-bold text-teal-900 uppercase tracking-wider">
+                <th class="py-3.5 px-4">到訪時間 / Visit Time</th>
+                <th class="py-3.5 px-4">姓名 / Name</th>
+                <th class="py-3.5 px-4">到訪樓層 / Floor</th>
+                <th class="py-3.5 px-4">進來目的 / Purpose of Visit</th>
+                <th class="py-3.5 px-4">個人碼 Hash 狀態</th>
+              </tr>
+            </thead>
+            <tbody id="visitor-log-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="px-4 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span id="vis-log-page-info" class="font-semibold text-slate-600">第 1 頁，共 1 頁</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="vis-log-prev" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-teal-50 disabled:opacity-40 font-bold text-slate-700">上一頁</button>
+            <button type="button" id="vis-log-next" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-teal-50 disabled:opacity-40 font-bold text-slate-700">下一頁</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: RESIDENT DIRECTORY ==================== -->
+    <section id="view-resident-dir" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" data-nav="dashboard" class="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>返回主頁 / Back</span>
+          </button>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">住戶名冊 / Resident Directory</h2>
+            <p class="text-xs text-slate-500">管理已綁定智方便個人碼之住戶資料</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="res-dir-search" type="text" placeholder="搜尋樓層、室號、姓名或電話..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 focus:border-teal-500 outline-none text-xs font-medium" />
+          </div>
+          <button type="button" data-nav="resident-reg"
+            class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>新增住戶 / Add Resident</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="bg-teal-50/80 border-b border-teal-100 text-[11px] font-bold text-teal-900 uppercase tracking-wider">
+                <th class="py-3.5 px-4">樓層/室號 / Block &amp; Flat</th>
+                <th class="py-3.5 px-4">姓名 / Name</th>
+                <th class="py-3.5 px-4">電話 / Phone</th>
+                <th class="py-3.5 px-4">個人碼 Hash</th>
+                <th class="py-3.5 px-4 text-right">操作 / Actions</th>
+              </tr>
+            </thead>
+            <tbody id="resident-dir-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+
+        <div class="px-4 py-3.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span id="res-dir-page-info" class="font-semibold text-slate-600">第 1 頁，共 1 頁</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="res-dir-prev" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-teal-50 disabled:opacity-40 font-bold text-slate-700">上一頁</button>
+            <button type="button" id="res-dir-next" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-teal-50 disabled:opacity-40 font-bold text-slate-700">下一頁</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: READER DISPLAY SIMULATOR ==================== -->
+    <section id="view-reader-sim" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" data-nav="dashboard" class="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>返回主頁 / Back</span>
+          </button>
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">門禁讀卡器模擬器 / Reader Display Simulator</h2>
+            <p class="text-xs text-slate-500">Urmet+ Multi-Reader 實體螢幕與即時 Hash 比對模擬</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Physical Multi-Reader Hardware Display -->
+        <div class="lg:col-span-7 flex flex-col items-center">
+          <div class="reader-bezel w-full max-w-xl rounded-[28px] p-4 sm:p-6 border border-slate-700">
+            <!-- Screen Glass -->
+            <div class="reader-screen-bg relative rounded-2xl overflow-hidden border-2 border-black/60 shadow-inner aspect-[16/10] flex flex-col justify-between p-4 sm:p-6 text-white">
+              <!-- Top Right iAM Smart pill -->
+              <div class="flex items-start justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="border-2 border-white/90 rounded-lg px-2.5 py-1 bg-black/20 backdrop-blur-sm">
+                    <span class="text-lg sm:text-2xl font-black tracking-tight">Plus</span>
+                  </div>
+                  <div class="text-xl sm:text-2xl font-black tracking-tight">urmet+</div>
+                </div>
+                <div class="text-right">
+                  <div class="inline-flex items-center gap-1 bg-white/95 text-slate-800 px-2 py-0.5 rounded-md text-[10px] font-bold mb-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+                    <span>智方便 iAM Smart</span>
+                  </div>
+                  <div id="reader-time" class="text-2xl sm:text-4xl font-extrabold leading-none tracking-tight">10:58</div>
+                  <div id="reader-date" class="text-xs sm:text-sm text-teal-100 font-semibold mt-0.5">Tue 12 - 30</div>
+                </div>
+              </div>
+
+              <!-- Center Status Pill -->
+              <div class="my-auto flex flex-col items-center justify-center py-2">
+                <div id="reader-status-pill"
+                  class="w-full max-w-md rounded-2xl px-6 py-4 text-center shadow-2xl border-2 transition-all duration-300 bg-white/95 border-teal-200 text-slate-800">
+                  <div id="reader-status-zh" class="text-2xl sm:text-3xl font-black tracking-wide flex items-center justify-center gap-2.5">
+                    <i data-lucide="qr-code" class="w-7 h-7 text-teal-600"></i>
+                    <span>請掃描二維碼</span>
+                  </div>
+                  <div id="reader-status-en" class="text-xs sm:text-sm font-bold text-slate-500 mt-1">
+                    Please Scan iAM Smart QR Code
+                  </div>
+                </div>
+                <div id="reader-match-detail" class="mt-2 text-xs font-semibold text-teal-100 min-h-[18px]"></div>
+              </div>
+
+              <!-- Bottom Hardware Info Bar -->
+              <div class="flex items-center justify-between text-[11px] sm:text-xs font-mono text-white/85 border-t border-white/15 pt-2">
+                <span>SN:112FD8</span>
+                <span>IP:192.168.1.51</span>
+              </div>
+            </div>
+
+            <!-- Hardware Bottom Sensors -->
+            <div class="mt-4 flex items-center justify-between px-4 text-slate-400">
+              <div class="w-11 h-11 rounded-xl border border-slate-700 bg-slate-900/80 flex items-center justify-center" title="NFC / Smart Card Zone">
+                <i data-lucide="nfc" class="w-5 h-5"></i>
+              </div>
+              <div class="text-[11px] font-semibold text-slate-500 tracking-widest uppercase">URMET MULTI-READER</div>
+              <div class="w-11 h-11 rounded-xl border border-teal-500/50 bg-slate-900/80 flex items-center justify-center text-teal-400" title="Optical QR Camera">
+                <i data-lucide="scan" class="w-5 h-5"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Camera & Simulation Controls -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="glass-card rounded-3xl p-5 bg-slate-900 text-white border-slate-700">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold">讀卡器鏡頭掃描 / Reader Camera</h3>
+                <p class="text-[11px] text-slate-400">掃描後即時比對 Supabase 住戶 Hash</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="sim-switch-cam-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-teal-300 border border-slate-700">
+                  切換鏡頭
+                </button>
+                <button type="button" id="sim-toggle-cam-btn" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs font-bold text-white">
+                  開啟相機
+                </button>
+              </div>
+            </div>
+
+            <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-950 border border-slate-700 flex items-center justify-center">
+              <div id="reader-sim-qr" class="w-full h-full"></div>
+              <div id="sim-scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-xs pointer-events-none">
+                <i data-lucide="camera-off" class="w-7 h-7 mb-2 text-slate-500"></i>
+                <span>點擊「開啟相機」以進行真實掃碼比對</span>
+              </div>
+              <div id="sim-scan-laser" class="scan-laser hidden"></div>
+            </div>
+          </div>
+
+          <!-- Test Simulation Buttons -->
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-800">快速狀態測試 / Quick Simulation</h3>
+            <p class="text-xs text-slate-500">無需實體二維碼亦可測試三種門禁螢幕狀態：</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button type="button" id="test-reader-valid"
+                class="py-3 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs transition flex flex-col items-center gap-1">
+                <i data-lucide="door-open" class="w-4 h-4 text-emerald-600"></i>
+                <span>模擬有效住戶</span>
+                <span class="text-[10px] font-medium text-emerald-600">Please Enter</span>
+              </button>
+              <button type="button" id="test-reader-expired"
+                class="py-3 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs transition flex flex-col items-center gap-1">
+                <i data-lucide="clock-alert" class="w-4 h-4 text-amber-600"></i>
+                <span>模擬二維碼過期</span>
+                <span class="text-[10px] font-medium text-amber-600">Expired QR Code</span>
+              </button>
+              <button type="button" id="test-reader-invalid"
+                class="py-3 px-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-800 font-bold text-xs transition flex flex-col items-center gap-1">
+                <i data-lucide="shield-x" class="w-4 h-4 text-red-600"></i>
+                <span>模擬無效二維碼</span>
+                <span class="text-[10px] font-medium text-red-600">Invalid QR Code</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer id="app-footer" class="hidden mt-auto bg-white/80 border-t border-teal-100 py-3 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div class="font-semibold">安全認證整合・智方便 × 歐蒙特・家 | Verified Secure Integration</div>
+      <div class="flex items-center gap-4">
+        <button type="button" id="open-settings-btn" class="hover:text-teal-700 font-bold flex items-center gap-1">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          <span>系統設定 Settings</span>
+        </button>
+        <button type="button" id="open-help-btn" class="hover:text-teal-700 font-bold flex items-center gap-1">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+          <span>說明 Help</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== PIN KEYPAD MODAL ==================== -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 border border-slate-200">
+      <div class="text-center mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto mb-2">
+          <i data-lucide="lock" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-base font-extrabold text-slate-800">密碼驗證 / Security Verification</h3>
+        <p id="pin-modal-desc" class="text-xs text-slate-500 mt-1">此頁面需要管理員權限，請輸入密碼（預設 123456）</p>
+      </div>
+
+      <!-- PIN Display -->
+      <div class="relative mb-3">
+        <input id="pin-input" type="password" readonly maxlength="12" placeholder="請輸入管理員密碼"
+          class="w-full text-center tracking-[0.45em] font-extrabold text-lg py-3 px-10 rounded-xl bg-slate-50 border border-slate-200 outline-none text-slate-800" />
+        <button type="button" id="pin-toggle-show" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600 p-1" aria-label="顯示密碼">
+          <i data-lucide="eye" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="pin-error-msg" class="hidden text-center text-xs font-bold text-red-600 mb-3">
+        密碼錯誤，請重試 / Incorrect PIN
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <button type="button" id="pin-cancel-btn" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+          取消 / Cancel
+        </button>
+        <button type="button" id="pin-confirm-btn" class="py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition shadow-md shadow-teal-600/20">
+          確認 / Confirm
+        </button>
+      </div>
+
+      <!-- Numeric Keypad -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-pin-key="1" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">1</button>
+        <button type="button" data-pin-key="2" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">2</button>
+        <button type="button" data-pin-key="3" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">3</button>
+        <button type="button" data-pin-key="4" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">4</button>
+        <button type="button" data-pin-key="5" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">5</button>
+        <button type="button" data-pin-key="6" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">6</button>
+        <button type="button" data-pin-key="7" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">7</button>
+        <button type="button" data-pin-key="8" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">8</button>
+        <button type="button" data-pin-key="9" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">9</button>
+        <button type="button" id="pin-clear-btn" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 font-bold text-xs">清除</button>
+        <button type="button" data-pin-key="0" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-800 font-extrabold text-base">0</button>
+        <button type="button" id="pin-backspace-btn" class="keypad-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT RESIDENT MODAL ==================== -->
+  <div id="edit-res-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-slate-800">修改住戶資料 / Edit Resident</h3>
+        <button type="button" id="edit-res-close" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="edit-res-form" class="space-y-3.5">
+        <input type="hidden" id="edit-res-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">大廈及室號 / Block &amp; Flat</label>
+          <input id="edit-res-block" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">住戶姓名 / Resident Name</label>
+          <input id="edit-res-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">電話號碼 / Phone Number</label>
+          <input id="edit-res-phone" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-sm" />
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" id="edit-res-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">儲存修改 / Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE CONFIRM MODAL ==================== -->
+  <div id="delete-res-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 border border-slate-200 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-extrabold text-slate-800">確認刪除住戶？</h3>
+      <p id="delete-res-msg" class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+        刪除後該住戶之智方便個人碼 Hash 將即時失效，無法再通過門禁讀卡器。
+      </p>
+      <div class="flex gap-2.5 mt-5">
+        <button type="button" id="delete-res-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">取消 / Cancel</button>
+        <button type="button" id="delete-res-confirm" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs">確認刪除 / Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl p-6 border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-slate-800">系統設定 / System Settings</h3>
+        <button type="button" id="settings-close" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="settings-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="cfg-supabase-url" type="url" placeholder="https://xxxxx.supabase.co"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
+          <input id="cfg-supabase-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-xs font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">管理員數字密碼 / Admin PIN (預設 123456)</label>
+          <input id="cfg-admin-pin" type="text" pattern="[0-9]{4,12}" placeholder="123456"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-xs font-mono" />
+        </div>
+        <div class="rounded-xl bg-teal-50 border border-teal-100 p-3 text-[11px] text-teal-800 leading-relaxed">
+          若尚未填入 Supabase URL 與 Key，系統會自動以本機示範模式（LocalStorage）運作，方便離線測試所有功能；填入 Supabase 連線資訊並儲存後即自動切換為雲端即時同步。
+        </div>
+        <div class="flex gap-2.5 pt-1">
+          <button type="button" id="settings-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">取消</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">儲存並重新連線 / Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== HELP MODAL ==================== -->
+  <div id="help-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-800">使用說明 / Quick Help</h3>
+        <button type="button" id="help-close" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <ul class="text-xs text-slate-600 space-y-2 list-disc pl-4 leading-relaxed">
+        <li><b>網站登入：</b>預設帳號與密碼均為 <code class="bg-slate-100 px-1 rounded">urmetplus</code>。</li>
+        <li><b>管理員密碼鎖：</b>查看訪客紀錄與住戶名冊預設 PIN 為 <code class="bg-slate-100 px-1 rounded">123456</code>（可於系統設定修改）。</li>
+        <li><b>相機權限：</b>在 iPad / iPhone Safari 或 Chrome 透過 HTTPS（GitHub Pages）開啟時，請允許網站存取相機以啟用即時掃碼。</li>
+        <li><b>隱私保護：</b>系統採用瀏覽器原生 Web Crypto API 即時計算 SHA-256 雜湊，僅將雜湊值寫入雲端資料庫。</li>
+      </ul>
+      <button type="button" id="help-ok" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs">明白了 / Got it</button>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION (Replace with your Supabase Project URL & Anon Public Key)
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = 'https://cglukainjndirkqewlxf.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_x3aXnDd3tB5-NSIK375S_g_09MDhjzj';
+    const LOGIN_USERNAME = 'urmetplus';
+    const LOGIN_PASSWORD = 'urmetplus';
+    const DEFAULT_ADMIN_PIN = '123456';
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      currentView: 'dashboard',
+      supabase: null,
+      useCloud: false,
+      adminPin: DEFAULT_ADMIN_PIN,
+      pendingAdminView: null,
+      pinBuffer: '',
+      pinVisible: false,
+
+      residents: [],
+      visitorLogs: [],
+
+      resCurrentHash: '',
+      resRawCode: '',
+      visCurrentHash: '',
+      visRawCode: '',
+
+      visLogPage: 1,
+      resDirPage: 1,
+      pageSize: 8,
+
+      deleteTargetId: null,
+
+      // Camera instances
+      scanners: {
+        resident: null,
+        visitor: null,
+        reader: null
+      },
+      facingMode: {
+        resident: 'environment',
+        visitor: 'environment',
+        reader: 'environment'
+      },
+      readerResetTimer: null
+    };
+
+    // =========================================================================
+    // SAFE STORAGE HELPERS
+    // =========================================================================
+    function safeGet(storage, key, fallback = null) {
+      try {
+        const val = storage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function safeSet(storage, key, value) {
+      try {
+        storage.setItem(key, value);
+      } catch {}
+    }
+    function safeRemove(storage, key) {
+      try {
+        storage.removeItem(key);
+      } catch {}
+    }
+
+    // =========================================================================
+    // WEB CRYPTO SHA-256 HASHING
+    // =========================================================================
+    async function sha256Hex(message) {
+      const msgBuffer = new TextEncoder().encode(String(message));
+      if (window.crypto && window.crypto.subtle) {
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Fallback non-secure context simple deterministic hash (only if opened via plain HTTP/file)
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < message.length; i++) {
+        const ch = message.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      return (
+        ((h1 >>> 0).toString(16).padStart(8, '0') +
+         (h2 >>> 0).toString(16).padStart(8, '0')).repeat(4)
+      );
+    }
+
+    function maskHash(hash) {
+      if (!hash) return '—';
+      if (hash.length <= 16) return hash;
+      return `${hash.slice(0, 8)}••••••••${hash.slice(-8)}`;
+    }
+
+    // =========================================================================
+    // AUDIO FEEDBACK (WEB AUDIO API FOR READER SIMULATOR)
+    // =========================================================================
+    function playBeep(type) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (type === 'valid') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1046, ctx.currentTime);
+          osc.frequency.setValueAtTime(1318, ctx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.24);
+        } else if (type === 'expired') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, ctx.currentTime);
+          osc.frequency.setValueAtTime(420, ctx.currentTime + 0.14);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.3);
+        } else {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, ctx.currentTime);
+          gain.gain.setValueAtTime(0.1, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.32);
+        }
+      } catch {}
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        error: 'bg-red-700 text-white border-red-500',
+        info: 'bg-slate-800 text-white border-slate-600',
+        warning: 'bg-amber-600 text-white border-amber-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // SUPABASE & LOCAL FALLBACK DATA LAYER
+    // =========================================================================
+    function getConfig() {
+      const savedUrl = safeGet(localStorage, 'urmet_supabase_url', '');
+      const savedKey = safeGet(localStorage, 'urmet_supabase_key', '');
+      const savedPin = safeGet(localStorage, 'urmet_admin_pin', DEFAULT_ADMIN_PIN);
+      const url = savedUrl || (DEFAULT_SUPABASE_URL !== 'YOUR_SUPABASE_URL' ? DEFAULT_SUPABASE_URL : '');
+      const key = savedKey || (DEFAULT_SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' ? DEFAULT_SUPABASE_ANON_KEY : '');
+      return { url, key, pin: savedPin || DEFAULT_ADMIN_PIN };
+    }
+
+    function initSupabase() {
+      const cfg = getConfig();
+      state.adminPin = cfg.pin;
+      const statusText = document.getElementById('db-status-text');
+      const modeText = document.getElementById('stat-db-mode');
+
+      if (cfg.url && cfg.key && window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          state.supabase = window.supabase.createClient(cfg.url, cfg.key);
+          state.useCloud = true;
+          statusText.textContent = 'System Online • Cloud';
+          modeText.textContent = 'Supabase 雲端同步';
+          modeText.className = 'text-xs font-extrabold text-emerald-600 mt-0.5';
+          return;
+        } catch (err) {
+          console.error('Supabase init error:', err);
+        }
+      }
+
+      state.supabase = null;
+      state.useCloud = false;
+      statusText.textContent = 'System Online • Demo';
+      modeText.textContent = '本機示範模式 (Local)';
+      modeText.className = 'text-xs font-extrabold text-amber-600 mt-0.5';
+      seedLocalDemoData();
+    }
+
+    function seedLocalDemoData() {
+      if (!safeGet(localStorage, 'urmet_demo_residents')) {
+        const demoResidents = [
+          {
+            id: 'demo-res-1',
+            block_flat: 'A座 24樓 05室',
+            resident_name: '陳大文 / CHAN TAI MAN',
+            phone: '9123 4567',
+            personal_code_hash: '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918',
+            created_at: new Date(Date.now() - 86400000 * 3).toISOString()
+          },
+          {
+            id: 'demo-res-2',
+            block_flat: 'B座 18樓 02室',
+            resident_name: '李美玲 / LI MEI LING',
+            phone: '9876 5432',
+            personal_code_hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+            created_at: new Date(Date.now() - 86400000 * 2).toISOString()
+          }
+        ];
+        safeSet(localStorage, 'urmet_demo_residents', JSON.stringify(demoResidents));
+      }
+      if (!safeGet(localStorage, 'urmet_demo_visitors')) {
+        const demoVisitors = [
+          {
+            id: 'demo-vis-1',
+            visitor_name: '張偉強 / CHEUNG WAI KEUNG',
+            personal_code_hash: '5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8',
+            visited_floor: 'A座 24樓 05室',
+            purpose: '快遞送貨 / Delivery',
+            coming_time: new Date(Date.now() - 3600000 * 2).toISOString()
+          },
+          {
+            id: 'demo-vis-2',
+            visitor_name: '王美寶 / WONG MEI PO',
+            personal_code_hash: '6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b',
+            visited_floor: 'B座 18樓 02室',
+            purpose: '探訪住戶 / Visiting Resident',
+            coming_time: new Date(Date.now() - 3600000 * 5).toISOString()
+          }
+        ];
+        safeSet(localStorage, 'urmet_demo_visitors', JSON.stringify(demoVisitors));
+      }
+    }
+
+    async function fetchResidents() {
+      if (state.useCloud && state.supabase) {
+        const { data, error } = await state.supabase
+          .from('residents')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        state.residents = data || [];
+      } else {
+        state.residents = JSON.parse(safeGet(localStorage, 'urmet_demo_residents', '[]'));
+      }
+      document.getElementById('stat-residents').textContent = state.residents.length;
+      return state.residents;
+    }
+
+    async function fetchVisitorLogs() {
+      if (state.useCloud && state.supabase) {
+        const { data, error } = await state.supabase
+          .from('visitor_logs')
+          .select('*')
+          .order('coming_time', { ascending: false });
+        if (error) throw error;
+        state.visitorLogs = data || [];
+      } else {
+        state.visitorLogs = JSON.parse(safeGet(localStorage, 'urmet_demo_visitors', '[]'));
+      }
+      document.getElementById('stat-visitors').textContent = state.visitorLogs.length;
+      return state.visitorLogs;
+    }
+
+    async function insertResident(record) {
+      if (state.useCloud && state.supabase) {
+        const { data, error } = await state.supabase
+          .from('residents')
+          .upsert([record], { onConflict: 'personal_code_hash' })
+          .select();
+        if (error) throw error;
+        return data[0];
+      } else {
+        const list = JSON.parse(safeGet(localStorage, 'urmet_demo_residents', '[]'));
+        const existingIdx = list.findIndex(r => r.personal_code_hash === record.personal_code_hash);
+        const newRec = { id: 'local-' + Date.now(), ...record, created_at: new Date().toISOString() };
+        if (existingIdx >= 0) list[existingIdx] = newRec;
+        else list.unshift(newRec);
+        safeSet(localStorage, 'urmet_demo_residents', JSON.stringify(list));
+        return newRec;
+      }
+    }
+
+    async function updateResident(id, updates) {
+      if (state.useCloud && state.supabase) {
+        const { error } = await state.supabase.from('residents').update(updates).eq('id', id);
+        if (error) throw error;
+      } else {
+        const list = JSON.parse(safeGet(localStorage, 'urmet_demo_residents', '[]'));
+        const idx = list.findIndex(r => r.id === id);
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], ...updates };
+          safeSet(localStorage, 'urmet_demo_residents', JSON.stringify(list));
+        }
+      }
+    }
+
+    async function deleteResident(id) {
+      if (state.useCloud && state.supabase) {
+        const { error } = await state.supabase.from('residents').delete().eq('id', id);
+        if (error) throw error;
+      } else {
+        const list = JSON.parse(safeGet(localStorage, 'urmet_demo_residents', '[]')).filter(r => r.id !== id);
+        safeSet(localStorage, 'urmet_demo_residents', JSON.stringify(list));
+      }
+    }
+
+    async function insertVisitorLog(record) {
+      if (state.useCloud && state.supabase) {
+        const { data, error } = await state.supabase.from('visitor_logs').insert([record]).select();
+        if (error) throw error;
+        return data[0];
+      } else {
+        const list = JSON.parse(safeGet(localStorage, 'urmet_demo_visitors', '[]'));
+        const newRec = { id: 'local-vis-' + Date.now(), ...record };
+        list.unshift(newRec);
+        safeSet(localStorage, 'urmet_demo_visitors', JSON.stringify(list));
+        return newRec;
+      }
+    }
+
+    async function findResidentByHash(hash) {
+      if (state.useCloud && state.supabase) {
+        const { data, error } = await state.supabase
+          .from('residents')
+          .select('*')
+          .eq('personal_code_hash', hash)
+          .maybeSingle();
+        if (error) throw error;
+        return data;
+      } else {
+        const list = JSON.parse(safeGet(localStorage, 'urmet_demo_residents', '[]'));
+        return list.find(r => r.personal_code_hash === hash) || null;
+      }
+    }
+
+    // =========================================================================
+    // QR CODE SCANNER MANAGEMENT (html5-qrcode)
+    // =========================================================================
+    async function stopScanner(key) {
+      const inst = state.scanners[key];
+      if (inst) {
+        try {
+          if (inst.isScanning) {
+            await inst.stop();
+          }
+          await inst.clear();
+        } catch {}
+        state.scanners[key] = null;
+      }
+      if (key === 'resident') {
+        document.getElementById('res-scan-laser').classList.add('hidden');
+        document.getElementById('res-scanner-placeholder').classList.remove('hidden');
+        document.getElementById('res-toggle-cam-btn').innerHTML = '<i data-lucide="camera" class="w-3.5 h-3.5"></i><span>開啟相機</span>';
+      } else if (key === 'visitor') {
+        document.getElementById('vis-scan-laser').classList.add('hidden');
+        document.getElementById('vis-scanner-placeholder').classList.remove('hidden');
+        document.getElementById('vis-toggle-cam-btn').innerHTML = '<i data-lucide="camera" class="w-3.5 h-3.5"></i><span>開啟相機</span>';
+      } else if (key === 'reader') {
+        document.getElementById('sim-scan-laser').classList.add('hidden');
+        document.getElementById('sim-scanner-placeholder').classList.remove('hidden');
+        document.getElementById('sim-toggle-cam-btn').textContent = '開啟相機';
+      }
+      lucide.createIcons();
+    }
+
+    async function stopAllScanners() {
+      await stopScanner('resident');
+      await stopScanner('visitor');
+      await stopScanner('reader');
+    }
+
+    async function startScanner(key, elementId, onDecoded) {
+      await stopScanner(key);
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('QR 掃描函式庫載入中，請稍候再試', 'warning');
+        return;
+      }
+      const html5Qr = new Html5Qrcode(elementId);
+      state.scanners[key] = html5Qr;
+
+      try {
+        await html5Qr.start(
+          { facingMode: state.facingMode[key] },
+          { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+          (decodedText) => {
+            onDecoded(decodedText);
+          },
+          () => {}
+        );
+
+        if (key === 'resident') {
+          document.getElementById('res-scanner-placeholder').classList.add('hidden');
+          document.getElementById('res-scan-laser').classList.remove('hidden');
+          document.getElementById('res-toggle-cam-btn').innerHTML = '<i data-lucide="camera-off" class="w-3.5 h-3.5"></i><span>關閉相機</span>';
+        } else if (key === 'visitor') {
+          document.getElementById('vis-scanner-placeholder').classList.add('hidden');
+          document.getElementById('vis-scan-laser').classList.remove('hidden');
+          document.getElementById('vis-toggle-cam-btn').innerHTML = '<i data-lucide="camera-off" class="w-3.5 h-3.5"></i><span>關閉相機</span>';
+        } else if (key === 'reader') {
+          document.getElementById('sim-scanner-placeholder').classList.add('hidden');
+          document.getElementById('sim-scan-laser').classList.remove('hidden');
+          document.getElementById('sim-toggle-cam-btn').textContent = '關閉相機';
+        }
+        lucide.createIcons();
+      } catch (err) {
+        console.error('Camera start failed:', err);
+        state.scanners[key] = null;
+        showToast('無法開啟相機，請確認瀏覽器已授權相機權限 (需 HTTPS)', 'error');
+      }
+    }
+
+    // =========================================================================
+    // NAME PARSER FOR VISITOR QR PAYLOAD
+    // =========================================================================
+    function extractNameFromQR(raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.name || parsed.fullName || parsed.enName || parsed.zhName) {
+          return parsed.name || parsed.fullName || `${parsed.zhName || ''} ${parsed.enName || ''}`.trim();
+        }
+      } catch {}
+      const match = raw.match(/(?:name|fullname|visitor)[=:]\s*([^&;,\n]+)/i);
+      if (match && match[1]) return decodeURIComponent(match[1].trim());
+      return '智方便訪客 / iAM Smart Visitor';
+    }
+
+    // =========================================================================
+    // VIEW NAVIGATION
+    // =========================================================================
+    const VIEWS = ['dashboard', 'resident-reg', 'visitor-reg', 'visitor-log', 'resident-dir', 'reader-sim'];
+
+    async function navigateTo(viewName, bypassPin = false) {
+      if ((viewName === 'visitor-log' || viewName === 'resident-dir') && !bypassPin) {
+        openPinModal(viewName);
+        return;
+      }
+
+      await stopAllScanners();
+      state.currentView = viewName;
+
+      VIEWS.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (viewName === 'dashboard') {
+        refreshDashboardStats();
+      } else if (viewName === 'visitor-reg') {
+        updateVisitorComingTime();
+      } else if (viewName === 'visitor-log') {
+        await loadAndRenderVisitorLogs();
+      } else if (viewName === 'resident-dir') {
+        await loadAndRenderResidents();
+      }
+    }
+
+    async function refreshDashboardStats() {
+      try {
+        await Promise.all([fetchResidents(), fetchVisitorLogs()]);
+      } catch (err) {
+        console.error(err);
+        showToast('讀取雲端資料失敗，請檢查 Supabase 設定或 RLS 權限', 'error');
+      }
+    }
+
+    // =========================================================================
+    // PIN KEYPAD MODAL LOGIC
+    // =========================================================================
+    function openPinModal(targetView) {
+      state.pendingAdminView = targetView;
+      state.pinBuffer = '';
+      state.pinVisible = false;
+      const input = document.getElementById('pin-input');
+      input.value = '';
+      input.type = 'password';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      document.getElementById('pin-modal-desc').textContent =
+        targetView === 'visitor-log'
+          ? '查看訪客紀錄需要管理員權限，請輸入密碼'
+          : '查看住戶名冊需要管理員權限，請輸入密碼';
+      document.getElementById('pin-modal').classList.remove('hidden');
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+      state.pendingAdminView = null;
+      state.pinBuffer = '';
+    }
+
+    function verifyPin() {
+      if (state.pinBuffer === state.adminPin) {
+        const target = state.pendingAdminView;
+        closePinModal();
+        showToast('管理員驗證通過 / Admin Verified', 'success');
+        if (target) navigateTo(target, true);
+      } else {
+        document.getElementById('pin-error-msg').classList.remove('hidden');
+        state.pinBuffer = '';
+        document.getElementById('pin-input').value = '';
+      }
+    }
+
+    // =========================================================================
+    // SCENARIO 1: RESIDENT REGISTRATION HANDLERS
+    // =========================================================================
+    async function handleResidentQRScanned(decodedText) {
+      await stopScanner('resident');
+      state.resRawCode = decodedText;
+      const hash = await sha256Hex(decodedText);
+      state.resCurrentHash = hash;
+
+      document.getElementById('res-hash-display').textContent = hash;
+      const badge = document.getElementById('res-hash-badge');
+      badge.textContent = 'SHA-256 已生成';
+      badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]';
+      document.getElementById('res-scan-success-overlay').classList.remove('hidden');
+      showToast('已掃描智方便個人碼並生成 SHA-256 雜湊', 'success');
+    }
+
+    function resetResidentForm() {
+      state.resCurrentHash = '';
+      state.resRawCode = '';
+      document.getElementById('resident-reg-form').reset();
+      document.getElementById('res-hash-display').textContent = '— 請先掃描智方便個人碼 QR Code —';
+      const badge = document.getElementById('res-hash-badge');
+      badge.textContent = '未掃描';
+      badge.className = 'px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold text-[10px]';
+      document.getElementById('res-scan-success-overlay').classList.add('hidden');
+      document.getElementById('res-bound-banner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // SCENARIO 2: VISITOR REGISTRATION HANDLERS
+    // =========================================================================
+    function updateVisitorComingTime() {
+      const now = new Date();
+      document.getElementById('vis-coming-time').textContent = now.toLocaleString('zh-HK', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      });
+    }
+
+    async function handleVisitorQRScanned(decodedText) {
+      await stopScanner('visitor');
+      state.visRawCode = decodedText;
+      const hash = await sha256Hex(decodedText);
+      state.visCurrentHash = hash;
+
+      document.getElementById('vis-hash-masked').textContent = maskHash(hash);
+      const badge = document.getElementById('vis-hash-badge');
+      badge.textContent = '已識別 Hash';
+      badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px]';
+      document.getElementById('vis-scan-success-overlay').classList.remove('hidden');
+
+      const nameInput = document.getElementById('vis-name');
+      nameInput.value = extractNameFromQR(decodedText);
+      updateVisitorComingTime();
+      showToast('已識別訪客個人碼並計算 Hash', 'success');
+    }
+
+    function resetVisitorForm() {
+      state.visCurrentHash = '';
+      state.visRawCode = '';
+      document.getElementById('visitor-reg-form').reset();
+      document.getElementById('vis-hash-masked').textContent = '— 等待掃描訪客個人碼 —';
+      const badge = document.getElementById('vis-hash-badge');
+      badge.textContent = '未掃描';
+      badge.className = 'px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold text-[10px]';
+      document.getElementById('vis-scan-success-overlay').classList.add('hidden');
+      updateVisitorComingTime();
+    }
+
+    // =========================================================================
+    // SCENARIO 3: VISITOR LOG TABLE & PAGINATION
+    // =========================================================================
+    async function loadAndRenderVisitorLogs() {
+      try {
+        await fetchVisitorLogs();
+        state.visLogPage = 1;
+        renderVisitorLogsTable();
+      } catch (err) {
+        console.error(err);
+        showToast('讀取訪客紀錄失敗：' + (err.message || '請檢查資料庫連線'), 'error');
+      }
+    }
+
+    function renderVisitorLogsTable() {
+      const q = (document.getElementById('vis-log-search').value || '').trim().toLowerCase();
+      const filtered = state.visitorLogs.filter(item =>
+        !q ||
+        (item.visitor_name || '').toLowerCase().includes(q) ||
+        (item.visited_floor || '').toLowerCase().includes(q) ||
+        (item.purpose || '').toLowerCase().includes(q) ||
+        (item.personal_code_hash || '').toLowerCase().includes(q)
+      );
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+      if (state.visLogPage > totalPages) state.visLogPage = totalPages;
+      const start = (state.visLogPage - 1) * state.pageSize;
+      const pageItems = filtered.slice(start, start + state.pageSize);
+
+      const tbody = document.getElementById('visitor-log-tbody');
+      if (pageItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-12 text-center text-slate-400 text-xs font-semibold">
+              暫無符合條件的訪客紀錄 / No visitor records found
+            </td>
+          </tr>`;
+      } else {
+        tbody.innerHTML = pageItems.map(item => {
+          const timeStr = item.coming_time
+            ? new Date(item.coming_time).toLocaleString('zh-HK', {
+                month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+              })
+            : '—';
+          return `
+            <tr class="hover:bg-teal-50/40 transition">
+              <td class="py-3.5 px-4 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(timeStr)}</td>
+              <td class="py-3.5 px-4 font-bold text-slate-800">${escapeHtml(item.visitor_name || '—')}</td>
+              <td class="py-3.5 px-4 text-slate-700 font-medium">${escapeHtml(item.visited_floor || '—')}</td>
+              <td class="py-3.5 px-4">
+                <span class="inline-flex px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-100 text-xs font-bold">
+                  ${escapeHtml(item.purpose || '—')}
+                </span>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span class="font-mono text-[11px] text-slate-500">${escapeHtml(maskHash(item.personal_code_hash))}</span>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      document.getElementById('vis-log-page-info').textContent =
+        `第 ${state.visLogPage} 頁，共 ${totalPages} 頁（共 ${filtered.length} 筆紀錄）`;
+      document.getElementById('vis-log-prev').disabled = state.visLogPage <= 1;
+      document.getElementById('vis-log-next').disabled = state.visLogPage >= totalPages;
+    }
+
+    // =========================================================================
+    // SCENARIO 4: RESIDENT DIRECTORY TABLE & CRUD
+    // =========================================================================
+    async function loadAndRenderResidents() {
+      try {
+        await fetchResidents();
+        state.resDirPage = 1;
+        renderResidentsTable();
+      } catch (err) {
+        console.error(err);
+        showToast('讀取住戶名冊失敗：' + (err.message || '請檢查資料庫連線'), 'error');
+      }
+    }
+
+    function renderResidentsTable() {
+      const q = (document.getElementById('res-dir-search').value || '').trim().toLowerCase();
+      const filtered = state.residents.filter(r =>
+        !q ||
+        (r.block_flat || '').toLowerCase().includes(q) ||
+        (r.resident_name || '').toLowerCase().includes(q) ||
+        (r.phone || '').toLowerCase().includes(q)
+      );
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+      if (state.resDirPage > totalPages) state.resDirPage = totalPages;
+      const start = (state.resDirPage - 1) * state.pageSize;
+      const pageItems = filtered.slice(start, start + state.pageSize);
+
+      const tbody = document.getElementById('resident-dir-tbody');
+      if (pageItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-12 text-center text-slate-400 text-xs font-semibold">
+              暫無已登記住戶 / No registered residents found
+            </td>
+          </tr>`;
+      } else {
+        tbody.innerHTML = pageItems.map(r => `
+          <tr class="hover:bg-teal-50/40 transition">
+            <td class="py-3.5 px-4 font-bold text-slate-800">${escapeHtml(r.block_flat || '—')}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-700">${escapeHtml(r.resident_name || '—')}</td>
+            <td class="py-3.5 px-4 text-slate-600 font-medium">${escapeHtml(r.phone || '—')}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center gap-1.5 font-mono text-[11px] bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                ${escapeHtml(maskHash(r.personal_code_hash))}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+              <button type="button" data-edit-res="${escapeHtml(r.id)}"
+                class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition">
+                修改 Edit
+              </button>
+              <button type="button" data-del-res="${escapeHtml(r.id)}"
+                class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition">
+                刪除 Delete
+              </button>
+            </td>
+          </tr>`).join('');
+      }
+
+      document.getElementById('res-dir-page-info').textContent =
+        `第 ${state.resDirPage} 頁，共 ${totalPages} 頁（共 ${filtered.length} 位住戶）`;
+      document.getElementById('res-dir-prev').disabled = state.resDirPage <= 1;
+      document.getElementById('res-dir-next').disabled = state.resDirPage >= totalPages;
+    }
+
+    // =========================================================================
+    // EXTRA FEATURE: READER DISPLAY SIMULATOR
+    // =========================================================================
+    let lastReaderScanAt = 0;
+
+    function setReaderScreen(mode, detail = '') {
+      if (state.readerResetTimer) clearTimeout(state.readerResetTimer);
+      const pill = document.getElementById('reader-status-pill');
+      const zh = document.getElementById('reader-status-zh');
+      const en = document.getElementById('reader-status-en');
+      const det = document.getElementById('reader-match-detail');
+
+      if (mode === 'valid') {
+        pill.className = 'w-full max-w-md rounded-2xl px-6 py-4 text-center shadow-2xl border-2 transition-all duration-300 bg-emerald-50 border-emerald-400 text-emerald-900 scale-105';
+        zh.innerHTML = '<i data-lucide="door-open" class="w-8 h-8 text-emerald-600"></i><span>請進入</span>';
+        en.textContent = 'Please Enter • Door Unlocked';
+        en.className = 'text-xs sm:text-sm font-bold text-emerald-700 mt-1';
+        det.textContent = detail;
+        playBeep('valid');
+      } else if (mode === 'invalid') {
+        pill.className = 'w-full max-w-md rounded-2xl px-6 py-4 text-center shadow-2xl border-2 transition-all duration-300 bg-red-50 border-red-400 text-red-900 scale-105';
+        zh.innerHTML = '<i data-lucide="shield-x" class="w-8 h-8 text-red-600"></i><span>二維碼無效</span>';
+        en.textContent = 'Invalid QR Code • Access Denied';
+        en.className = 'text-xs sm:text-sm font-bold text-red-700 mt-1';
+        det.textContent = detail;
+        playBeep('invalid');
+      } else if (mode === 'expired') {
+        pill.className = 'w-full max-w-md rounded-2xl px-6 py-4 text-center shadow-2xl border-2 transition-all duration-300 bg-amber-50 border-amber-400 text-amber-900 scale-105';
+        zh.innerHTML = '<i data-lucide="clock-alert" class="w-8 h-8 text-amber-600"></i><span>二維碼已過期</span>';
+        en.textContent = 'Expired QR Code • Please Refresh';
+        en.className = 'text-xs sm:text-sm font-bold text-amber-700 mt-1';
+        det.textContent = detail;
+        playBeep('expired');
+      } else {
+        pill.className = 'w-full max-w-md rounded-2xl px-6 py-4 text-center shadow-2xl border-2 transition-all duration-300 bg-white/95 border-teal-200 text-slate-800';
+        zh.innerHTML = '<i data-lucide="qr-code" class="w-7 h-7 text-teal-600"></i><span>請掃描二維碼</span>';
+        en.textContent = 'Please Scan iAM Smart QR Code';
+        en.className = 'text-xs sm:text-sm font-bold text-slate-500 mt-1';
+        det.textContent = '';
+      }
+      lucide.createIcons();
+
+      if (mode !== 'idle') {
+        state.readerResetTimer = setTimeout(() => setReaderScreen('idle'), 4500);
+      }
+    }
+
+    async function handleReaderQRScanned(decodedText) {
+      const now = Date.now();
+      if (now - lastReaderScanAt < 2500) return;
+      lastReaderScanAt = now;
+
+      try {
+        const hash = await sha256Hex(decodedText);
+        const resident = await findResidentByHash(hash);
+        if (resident) {
+          setReaderScreen('valid', `${resident.block_flat} • ${resident.resident_name}`);
+        } else {
+          setReaderScreen('invalid', `Hash 未登記：${maskHash(hash)}`);
+        }
+      } catch (err) {
+        console.error(err);
+        setReaderScreen('invalid', '資料庫連線驗證失敗');
+      }
+    }
+
+    // =========================================================================
+    // UTILITY
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function startLiveClock() {
+      const tick = () => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-GB', { hour12: false });
+        const el = document.getElementById('live-clock');
+        if (el) el.textContent = timeStr;
+
+        const rTime = document.getElementById('reader-time');
+        const rDate = document.getElementById('reader-date');
+        if (rTime) {
+          rTime.textContent = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+        if (rDate) {
+          const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          const mm = String(now.getMonth() + 1).padStart(2, '0');
+          const dd = String(now.getDate()).padStart(2, '0');
+          rDate.textContent = `${days[now.getDay()]} ${mm} - ${dd}`;
+        }
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // =========================================================================
+    // AUTHENTICATION FLOW
+    // =========================================================================
+    function showAppShell() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-header').classList.remove('hidden');
+      document.getElementById('app-main').classList.remove('hidden');
+      document.getElementById('app-footer').classList.remove('hidden');
+      refreshDashboardStats();
+    }
+
+    function showLoginScreen() {
+      stopAllScanners();
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('app-header').classList.add('hidden');
+      document.getElementById('app-main').classList.add('hidden');
+      document.getElementById('app-footer').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // EVENT BINDINGS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      startLiveClock();
+      initSupabase();
+
+      // Check session auth
+      if (safeGet(sessionStorage, 'urmet_auth') === '1') {
+        showAppShell();
+      }
+
+      // Login form
+      document.getElementById('toggle-login-pw').addEventListener('click', () => {
+        const pw = document.getElementById('login-password');
+        pw.type = pw.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('login-username').value.trim();
+        const p = document.getElementById('login-password').value;
+        if (u === LOGIN_USERNAME && p === LOGIN_PASSWORD) {
+          document.getElementById('login-error').classList.add('hidden');
+          safeSet(sessionStorage, 'urmet_auth', '1');
+          showAppShell();
+          showToast('歡迎登入 Urmet Plus × iAM Smart 系統', 'success');
+        } else {
+          document.getElementById('login-error').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        safeRemove(sessionStorage, 'urmet_auth');
+        document.getElementById('login-form').reset();
+        showLoginScreen();
+        showToast('已登出系統 / Signed Out', 'info');
+      });
+
+      // Navigation buttons
+      document.getElementById('brand-home-btn').addEventListener('click', () => navigateTo('dashboard'));
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => navigateTo(btn.getAttribute('data-nav')));
+      });
+      document.getElementById('admin-btn').addEventListener('click', () => {
+        openPinModal('resident-dir');
+      });
+
+      // PIN Keypad events
+      document.querySelectorAll('[data-pin-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.pinBuffer.length < 12) {
+            state.pinBuffer += btn.getAttribute('data-pin-key');
+            document.getElementById('pin-input').value = state.pinBuffer;
+            document.getElementById('pin-error-msg').classList.add('hidden');
+          }
+        });
+      });
+      document.getElementById('pin-backspace-btn').addEventListener('click', () => {
+        state.pinBuffer = state.pinBuffer.slice(0, -1);
+        document.getElementById('pin-input').value = state.pinBuffer;
+      });
+      document.getElementById('pin-clear-btn').addEventListener('click', () => {
+        state.pinBuffer = '';
+        document.getElementById('pin-input').value = '';
+      });
+      document.getElementById('pin-toggle-show').addEventListener('click', () => {
+        state.pinVisible = !state.pinVisible;
+        document.getElementById('pin-input').type = state.pinVisible ? 'text' : 'password';
+      });
+      document.getElementById('pin-cancel-btn').addEventListener('click', closePinModal);
+      document.getElementById('pin-confirm-btn').addEventListener('click', verifyPin);
+
+      // Resident Registration scanner & form
+      document.getElementById('res-toggle-cam-btn').addEventListener('click', () => {
+        if (state.scanners.resident) stopScanner('resident');
+        else startScanner('resident', 'resident-qr-reader', handleResidentQRScanned);
+      });
+      document.getElementById('res-switch-cam-btn').addEventListener('click', () => {
+        state.facingMode.resident = state.facingMode.resident === 'environment' ? 'user' : 'environment';
+        if (state.scanners.resident) startScanner('resident', 'resident-qr-reader', handleResidentQRScanned);
+        else showToast(`已切換至${state.facingMode.resident === 'environment' ? '後置' : '前置'}鏡頭`, 'info');
+      });
+      document.getElementById('res-rescan-btn').addEventListener('click', () => {
+        document.getElementById('res-scan-success-overlay').classList.add('hidden');
+        startScanner('resident', 'resident-qr-reader', handleResidentQRScanned);
+      });
+      document.getElementById('res-sim-scan-btn').addEventListener('click', () => {
+        const sample = `IAMSMART-RESIDENT-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
+        handleResidentQRScanned(sample);
+      });
+      document.getElementById('res-add-another-btn').addEventListener('click', resetResidentForm);
+
+      document.getElementById('resident-reg-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.resCurrentHash) {
+          showToast('請先掃描住戶的智方便個人碼 QR Code', 'warning');
+          return;
+        }
+        const blockFlat = document.getElementById('res-block-flat').value.trim();
+        const name = document.getElementById('res-name').value.trim();
+        const phone = document.getElementById('res-phone').value.trim();
+
+        const btn = document.getElementById('res-submit-btn');
+        btn.disabled = true;
+        try {
+          await insertResident({
+            block_flat: blockFlat,
+            resident_name: name,
+            phone: phone,
+            personal_code_hash: state.resCurrentHash
+          });
+          document.getElementById('res-bound-summary').innerHTML = `
+            <div><b>大廈及室號：</b>${escapeHtml(blockFlat)}</div>
+            <div><b>住戶姓名：</b>${escapeHtml(name)}</div>
+            <div><b>電話號碼：</b>${escapeHtml(phone || '—')}</div>
+            <div class="font-mono text-[10px] text-slate-500 break-all"><b>SHA-256：</b>${escapeHtml(state.resCurrentHash)}</div>
+          `;
+          document.getElementById('res-bound-banner').classList.remove('hidden');
+          showToast('住戶個人碼及雜湊已成功綁定！', 'success');
+          fetchResidents().catch(() => {});
+        } catch (err) {
+          console.error(err);
+          showToast('儲存失敗：' + (err.message || '請檢查 Supabase 資料表與 RLS 設定'), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Visitor Registration scanner & form
+      document.getElementById('vis-toggle-cam-btn').addEventListener('click', () => {
+        if (state.scanners.visitor) stopScanner('visitor');
+        else startScanner('visitor', 'visitor-qr-reader', handleVisitorQRScanned);
+      });
+      document.getElementById('vis-switch-cam-btn').addEventListener('click', () => {
+        state.facingMode.visitor = state.facingMode.visitor === 'environment' ? 'user' : 'environment';
+        if (state.scanners.visitor) startScanner('visitor', 'visitor-qr-reader', handleVisitorQRScanned);
+        else showToast(`已切換至${state.facingMode.visitor === 'environment' ? '後置' : '前置'}鏡頭`, 'info');
+      });
+      document.getElementById('vis-rescan-btn').addEventListener('click', () => {
+        document.getElementById('vis-scan-success-overlay').classList.add('hidden');
+        startScanner('visitor', 'visitor-qr-reader', handleVisitorQRScanned);
+      });
+      document.getElementById('vis-sim-scan-btn').addEventListener('click', () => {
+        const names = ['陳大文 / CHAN TAI MAN', '黃志明 / WONG CHI MING', '林嘉欣 / LAM KA YAN', '何偉文 / HO WAI MAN'];
+        const picked = names[Math.floor(Math.random() * names.length)];
+        const sample = JSON.stringify({ provider: 'iAMSmart', name: picked, ts: Date.now() });
+        handleVisitorQRScanned(sample);
+      });
+
+      document.querySelectorAll('.purpose-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.getElementById('vis-purpose').value = chip.getAttribute('data-purpose');
+        });
+      });
+
+      document.getElementById('visitor-reg-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.visCurrentHash) {
+          showToast('請先掃描訪客的智方便個人碼 QR Code', 'warning');
+          return;
+        }
+        const visitorName = document.getElementById('vis-name').value.trim();
+        const visitedFloor = document.getElementById('vis-floor').value.trim();
+        const purpose = document.getElementById('vis-purpose').value.trim();
+
+        const btn = document.getElementById('vis-submit-btn');
+        btn.disabled = true;
+        try {
+          await insertVisitorLog({
+            visitor_name: visitorName,
+            personal_code_hash: state.visCurrentHash,
+            visited_floor: visitedFloor,
+            purpose: purpose,
+            coming_time: new Date().toISOString()
+          });
+          showToast(`訪客 ${visitorName} 已完成登記！`, 'success');
+          resetVisitorForm();
+          fetchVisitorLogs().catch(() => {});
+        } catch (err) {
+          console.error(err);
+          showToast('寫入訪客紀錄失敗：' + (err.message || '請檢查 Supabase 設定'), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Visitor Log search & pagination
+      document.getElementById('vis-log-search').addEventListener('input', () => {
+        state.visLogPage = 1;
+        renderVisitorLogsTable();
+      });
+      document.getElementById('vis-log-refresh-btn').addEventListener('click', loadAndRenderVisitorLogs);
+      document.getElementById('vis-log-prev').addEventListener('click', () => {
+        if (state.visLogPage > 1) { state.visLogPage--; renderVisitorLogsTable(); }
+      });
+      document.getElementById('vis-log-next').addEventListener('click', () => {
+        state.visLogPage++; renderVisitorLogsTable();
+      });
+
+      // Resident Directory search, pagination, edit & delete
+      document.getElementById('res-dir-search').addEventListener('input', () => {
+        state.resDirPage = 1;
+        renderResidentsTable();
+      });
+      document.getElementById('res-dir-prev').addEventListener('click', () => {
+        if (state.resDirPage > 1) { state.resDirPage--; renderResidentsTable(); }
+      });
+      document.getElementById('res-dir-next').addEventListener('click', () => {
+        state.resDirPage++; renderResidentsTable();
+      });
+
+      document.getElementById('resident-dir-tbody').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-res]');
+        const delBtn = e.target.closest('[data-del-res]');
+        if (editBtn) {
+          const id = editBtn.getAttribute('data-edit-res');
+          const res = state.residents.find(r => String(r.id) === String(id));
+          if (res) {
+            document.getElementById('edit-res-id').value = res.id;
+            document.getElementById('edit-res-block').value = res.block_flat || '';
+            document.getElementById('edit-res-name').value = res.resident_name || '';
+            document.getElementById('edit-res-phone').value = res.phone || '';
+            document.getElementById('edit-res-modal').classList.remove('hidden');
+          }
+        } else if (delBtn) {
+          const id = delBtn.getAttribute('data-del-res');
+          const res = state.residents.find(r => String(r.id) === String(id));
+          state.deleteTargetId = id;
+          document.getElementById('delete-res-msg').textContent = res
+            ? `確定刪除「${res.block_flat} - ${res.resident_name}」？刪除後其智方便個人碼將即時失效。`
+            : '確定刪除此住戶？';
+          document.getElementById('delete-res-modal').classList.remove('hidden');
+        }
+      });
+
+      const closeEditModal = () => document.getElementById('edit-res-modal').classList.add('hidden');
+      document.getElementById('edit-res-close').addEventListener('click', closeEditModal);
+      document.getElementById('edit-res-cancel').addEventListener('click', closeEditModal);
+      document.getElementById('edit-res-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-res-id').value;
+        try {
+          await updateResident(id, {
+            block_flat: document.getElementById('edit-res-block').value.trim(),
+            resident_name: document.getElementById('edit-res-name').value.trim(),
+            phone: document.getElementById('edit-res-phone').value.trim()
+          });
+          closeEditModal();
+          showToast('住戶資料已更新', 'success');
+          await loadAndRenderResidents();
+        } catch (err) {
+          showToast('更新失敗：' + (err.message || ''), 'error');
+        }
+      });
+
+      const closeDeleteModal = () => {
+        document.getElementById('delete-res-modal').classList.add('hidden');
+        state.deleteTargetId = null;
+      };
+      document.getElementById('delete-res-cancel').addEventListener('click', closeDeleteModal);
+      document.getElementById('delete-res-confirm').addEventListener('click', async () => {
+        if (!state.deleteTargetId) return;
+        try {
+          await deleteResident(state.deleteTargetId);
+          closeDeleteModal();
+          showToast('已刪除住戶，其個人碼已即時失效', 'success');
+          await loadAndRenderResidents();
+        } catch (err) {
+          showToast('刪除失敗：' + (err.message || ''), 'error');
+        }
+      });
+
+      // Reader Display Simulator events
+      document.getElementById('sim-toggle-cam-btn').addEventListener('click', () => {
+        if (state.scanners.reader) stopScanner('reader');
+        else startScanner('reader', 'reader-sim-qr', handleReaderQRScanned);
+      });
+      document.getElementById('sim-switch-cam-btn').addEventListener('click', () => {
+        state.facingMode.reader = state.facingMode.reader === 'environment' ? 'user' : 'environment';
+        if (state.scanners.reader) startScanner('reader', 'reader-sim-qr', handleReaderQRScanned);
+        else showToast(`已切換至${state.facingMode.reader === 'environment' ? '後置' : '前置'}鏡頭`, 'info');
+      });
+      document.getElementById('test-reader-valid').addEventListener('click', async () => {
+        await fetchResidents().catch(() => {});
+        const sample = state.residents[0];
+        if (sample) {
+          setReaderScreen('valid', `${sample.block_flat} • ${sample.resident_name}`);
+        } else {
+          setReaderScreen('valid', 'A座 24樓 05室 • 模擬已登記住戶');
+        }
+      });
+      document.getElementById('test-reader-expired').addEventListener('click', () => {
+        setReaderScreen('expired', '個人碼有效期（5分鐘）已過，請於智方便 App 刷新');
+      });
+      document.getElementById('test-reader-invalid').addEventListener('click', () => {
+        setReaderScreen('invalid', '查無此 Hash 紀錄或住戶已被移除');
+      });
+
+      // Settings Modal
+      const closeSettings = () => document.getElementById('settings-modal').classList.add('hidden');
+      document.getElementById('open-settings-btn').addEventListener('click', () => {
+        const cfg = getConfig();
+        document.getElementById('cfg-supabase-url').value = cfg.url;
+        document.getElementById('cfg-supabase-key').value = cfg.key;
+        document.getElementById('cfg-admin-pin').value = cfg.pin;
+        document.getElementById('settings-modal').classList.remove('hidden');
+      });
+      document.getElementById('settings-close').addEventListener('click', closeSettings);
+      document.getElementById('settings-cancel').addEventListener('click', closeSettings);
+      document.getElementById('settings-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        safeSet(localStorage, 'urmet_supabase_url', document.getElementById('cfg-supabase-url').value.trim());
+        safeSet(localStorage, 'urmet_supabase_key', document.getElementById('cfg-supabase-key').value.trim());
+        const pin = document.getElementById('cfg-admin-pin').value.trim();
+        if (pin) safeSet(localStorage, 'urmet_admin_pin', pin);
+        initSupabase();
+        closeSettings();
+        refreshDashboardStats();
+        showToast('設定已儲存並重新初始化連線', 'success');
+      });
+
+      // Help Modal
+      const closeHelp = () => document.getElementById('help-modal').classList.add('hidden');
+      document.getElementById('open-help-btn').addEventListener('click', () => {
+        document.getElementById('help-modal').classList.remove('hidden');
+      });
+      document.getElementById('help-close').addEventListener('click', closeHelp);
+      document.getElementById('help-ok').addEventListener('click', closeHelp);
+    });
+  </script>
+</body>
+</html>
